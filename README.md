@@ -100,6 +100,63 @@ yarn add react react-dom @excalidraw/excalidraw
 
 Check out our [documentation](https://docs.excalidraw.com/docs/@excalidraw/excalidraw/installation) for more details!
 
+## Cloud flow sync (Supabase)
+
+This fork adds an optional cloud sync workspace for the Excalidraw app. Use the
+new **Cloud flows** option in the main menu (or search for "Cloud flows" in the
+command palette) to:
+
+- start a brand new flow without leaving the editor,
+- save the current canvas to Supabase,
+- review previously synced flows, restore them onto the canvas, or delete them.
+
+### Configure Supabase
+
+1. Create a Supabase project and enable authentication for the users you expect
+   to sign in. (Anonymous keys are supported for personal projects, but you
+   should enable Row Level Security and authentication for shared deployments.)
+2. Create a table to store the flows. The UI expects the following schema
+   (feel free to adjust the table name via `VITE_SUPABASE_FLOW_TABLE`):
+
+   ```sql
+   create table if not exists public.excalidraw_flows (
+     id uuid primary key,
+     client_id text not null,
+     name text,
+     scene jsonb not null,
+     updated_at timestamptz not null default now()
+   );
+
+   alter table public.excalidraw_flows
+     enable row level security;
+
+   create policy "Allow anon access"
+     on public.excalidraw_flows
+     for all
+     using (auth.role() = 'anon')
+     with check (auth.role() = 'anon');
+   ```
+
+   > The UI stores a generated client identifier in the browser (under the
+   > `excalidraw-cloud-flow-device-id` key) and sends it as `client_id` with each
+   > request. For production use we strongly recommend integrating Supabase
+   > Auth and replacing that value with the signed-in user's ID before saving or
+   > loading flows so that you can tighten the Row Level Security policies.
+3. Add the following environment variables to `excalidraw-app/.env.local` (or
+   export them in your shell) and restart the dev server:
+
+   ```bash
+   VITE_SUPABASE_URL="https://YOUR_PROJECT.supabase.co"
+   VITE_SUPABASE_ANON_KEY="your anon or service key"
+   # optional
+   VITE_SUPABASE_FLOW_TABLE="excalidraw_flows"
+   VITE_SUPABASE_REST_URL="https://YOUR_PROJECT.supabase.co/rest/v1"
+   ```
+
+   When the variables are present, the **Cloud flows** dialog will let you save
+   and restore scenes directly from Supabase. Missing values are surfaced inside
+   the dialog so you can finish the setup later.
+
 ## Contributing
 
 - Missing something or found a bug? [Report here](https://github.com/excalidraw/excalidraw/issues).
