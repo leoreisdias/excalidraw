@@ -45,6 +45,7 @@ import {
   exportToPlus,
   share,
   youtubeIcon,
+  LoadIcon,
 } from "@excalidraw/excalidraw/components/icons";
 import { isElementLink } from "@excalidraw/element";
 import { restore, restoreAppState } from "@excalidraw/excalidraw/data/restore";
@@ -134,6 +135,7 @@ import DebugCanvas, {
 } from "./components/DebugCanvas";
 import { AIComponents } from "./components/AI";
 import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
+import { CloudFlowDialog } from "./components/CloudFlowDialog";
 
 import "./index.scss";
 
@@ -672,6 +674,7 @@ const ExcalidrawWrapper = () => {
   const [latestShareableLink, setLatestShareableLink] = useState<string | null>(
     null,
   );
+  const [isCloudFlowsDialogOpen, setCloudFlowsDialogOpen] = useState(false);
 
   const onExportToBackend = async (
     exportedElements: readonly NonDeletedExcalidrawElement[],
@@ -869,6 +872,7 @@ const ExcalidrawWrapper = () => {
       >
         <AppMainMenu
           onCollabDialogOpen={onCollabDialogOpen}
+          onCloudFlowsDialogOpen={() => setCloudFlowsDialogOpen(true)}
           isCollaborating={isCollaborating}
           isCollabEnabled={!isCollabDisabled}
           theme={appTheme}
@@ -941,6 +945,14 @@ const ExcalidrawWrapper = () => {
           }}
         />
 
+        {excalidrawAPI && (
+          <CloudFlowDialog
+            isOpen={isCloudFlowsDialogOpen}
+            onClose={() => setCloudFlowsDialogOpen(false)}
+            excalidrawAPI={excalidrawAPI}
+          />
+        )}
+
         {errorMessage && (
           <ErrorDialog onClose={() => setErrorMessage("")}>
             {errorMessage}
@@ -1008,6 +1020,23 @@ const ExcalidrawWrapper = () => {
               ],
               perform: async () => {
                 setShareDialogState({ isOpen: true, type: "share" });
+              },
+            },
+            {
+              label: "Cloud flows",
+              category: DEFAULT_CATEGORIES.app,
+              predicate: () => true,
+              icon: LoadIcon,
+              keywords: [
+                "cloud",
+                "flow",
+                "sync",
+                "supabase",
+                "restore",
+                "backup",
+              ],
+              perform: () => {
+                setCloudFlowsDialogOpen(true);
               },
             },
             {
